@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pedidoAssistencia xmlns="urn:nortecsoft:pei:pedido:v1"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="urn:nortecsoft:pei:pedido:v1 ../xsd/pedido-v1.xsd"
+                   versao="1">
+  <pedidoId>R000002</pedidoId>
+  <dataHora>2026-12-23T18:15:00Z</dataHora>
+  <utilizadorId>U002</utilizadorId>
+  <equipaId>T01</equipaId>
+  <projetoId>P02</projetoId>
+
+  <tipoTarefa>testes</tipoTarefa>
+  <detalhesTarefa>
+    <testes>
+      <framework>jest</framework>
+      <casosCobertura>
+        <item>Rejeitar XML sem namespace válido</item>
+        <item>Rejeitar pedidoId fora do formato R000001</item>
+      </casosCobertura>
+    </testes>
+  </detalhesTarefa>
+
+  <contexto>
+    <linguagem>typescript</linguagem>
+    <ficheirosOrigem>
+      <item>api/lib/xml.js</item>
+    </ficheirosOrigem>
+    <excertosCodigo>
+      <item>export async function validarXML(xml) { ... }</item>
+    </excertosCodigo>
+  </contexto>
+
+  <restricoes>
+    <modeloPretendido>M2</modeloPretendido>
+    <maxTokensResposta>4096</maxTokensResposta>
+    <classificacaoDados>interno</classificacaoDados>
+  </restricoes>
+
+  <templateVersao>2</templateVersao>
+</pedidoAssistencia>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pedidoAssistencia xmlns="urn:nortecsoft:pei:pedido:v1"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="urn:nortecsoft:pei:pedido:v1 ../xsd/pedido-v1.xsd"
+                   versao="1">
+  <pedidoId>R000001</pedidoId>
+  <dataHora>2026-12-23T18:00:00Z</dataHora>
+  <utilizadorId>U001</utilizadorId>
+  <equipaId>T01</equipaId>
+  <projetoId>P01</projetoId>
+
+  <tipoTarefa>correcao</tipoTarefa>
+  <detalhesTarefa>
+    <correcao>
+      <mensagemErro>TypeError: Cannot read properties of undefined</mensagemErro>
+      <comportamentoEsperado>Devolver 400 com mensagem estruturada em vez de rebentar o pedido.</comportamentoEsperado>
+    </correcao>
+  </detalhesTarefa>
+
+  <contexto>
+    <linguagem>javascript</linguagem>
+    <ficheirosOrigem>
+      <item>api/rotas/post-pedidos.js</item>
+    </ficheirosOrigem>
+    <excertosCodigo>
+      <item>const body = req.body;</item>
+    </excertosCodigo>
+  </contexto>
+
+  <restricoes>
+    <modeloPretendido>M1</modeloPretendido>
+    <maxTokensResposta>2048</maxTokensResposta>
+    <classificacaoDados>interno</classificacaoDados>
+  </restricoes>
+
+  <templateVersao>1</templateVersao>
+</pedidoAssistencia>

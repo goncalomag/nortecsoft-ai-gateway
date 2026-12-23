@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<avaliacaoResposta xmlns="urn:nortecsoft:pei:avaliacao:v1"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="urn:nortecsoft:pei:avaliacao:v1 ../xsd/avaliacao-v1.xsd"
+                   versao="1">
+  <dataHora>2026-12-23T19:05:00Z</dataHora>
+  <resultado>rejeitado</resultado>
+  <comentario>Faltou a referência ao pedido avaliado.</comentario>
+</avaliacaoResposta>

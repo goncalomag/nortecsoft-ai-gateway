@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<avaliacaoResposta xmlns="urn:nortecsoft:pei:avaliacao:v1"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="urn:nortecsoft:pei:avaliacao:v1 ../xsd/avaliacao-v1.xsd"
+                   versao="1">
+  <pedidoId>R000002</pedidoId>
+  <dataHora>2026-12-23T19:00:00Z</dataHora>
+  <resultado>aceite_com_alteracoes</resultado>
+  <metricasTestes>
+    <testesGerados>6</testesGerados>
+    <testesPassaram>5</testesPassaram>
+  </metricasTestes>
+  <comentario>Ajustei apenas o mock do xmllint no teste de regressão.</comentario>
+</avaliacaoResposta>
