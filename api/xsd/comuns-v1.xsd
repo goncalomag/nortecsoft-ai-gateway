@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    targetNamespace="urn:nortecsoft:pei:comuns:v1"
+    xmlns:tns="urn:nortecsoft:pei:comuns:v1"
+    elementFormDefault="qualified">
+
+    <!-- Identificadores (alinhados com os CSVs) -->
+    <xs:simpleType name="PedidoIdType">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="R[0-9]{6}" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="UtilizadorIdType">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="U[0-9]{3}" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="EquipaIdType">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="T[0-9]{2}" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="ProjetoIdType">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="P[0-9]{2}" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="ModeloIdType">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="M[0-9]+" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <!-- Enumerações de domínio -->
+    <xs:simpleType name="TipoTarefaType">
+        <xs:restriction base="xs:token">
+            <xs:enumeration value="correcao" />
+            <xs:enumeration value="refatorizacao" />
+            <xs:enumeration value="testes" />
+            <xs:enumeration value="explicacao" />
+            <xs:enumeration value="seguranca" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="ClassificacaoDadosType">
+        <xs:restriction base="xs:token">
+            <xs:enumeration value="publico" />
+            <xs:enumeration value="interno" />
+            <xs:enumeration value="confidencial" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="ResultadoAvaliacaoType">
+        <xs:restriction base="xs:token">
+            <xs:enumeration value="aceite" />
+            <xs:enumeration value="aceite_com_alteracoes" />
+            <xs:enumeration value="rejeitado" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="LinguagemType">
+        <xs:restriction base="xs:token">
+            <xs:enumeration value="bash" />
+            <xs:enumeration value="csharp" />
+            <xs:enumeration value="css" />
+            <xs:enumeration value="java" />
+            <xs:enumeration value="javascript" />
+            <xs:enumeration value="kotlin" />
+            <xs:enumeration value="python" />
+            <xs:enumeration value="sql" />
+            <xs:enumeration value="swift" />
+            <xs:enumeration value="typescript" />
+            <xs:enumeration value="yaml" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <!-- Restrições gerais -->
+    <xs:simpleType name="TextoNaoVazioType">
+        <xs:restriction base="xs:string">
+            <xs:minLength value="1" />
+            <xs:whiteSpace value="collapse" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="MaxTokensType">
+        <xs:restriction base="xs:positiveInteger">
+            <xs:maxInclusive value="200000" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="ContagemNaoNegativaType">
+        <xs:restriction base="xs:nonNegativeInteger" />
+    </xs:simpleType>
+
+</xs:schema>

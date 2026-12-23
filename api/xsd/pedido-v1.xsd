@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    targetNamespace="urn:nortecsoft:pei:pedido:v1"
+    xmlns:tns="urn:nortecsoft:pei:pedido:v1"
+    xmlns:c="urn:nortecsoft:pei:comuns:v1"
+    elementFormDefault="qualified">
+
+    <xs:import namespace="urn:nortecsoft:pei:comuns:v1"
+        schemaLocation="comuns-v1.xsd" />
+
+    <xs:element name="pedidoAssistencia">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="pedidoId" type="c:PedidoIdType" />
+                <xs:element name="dataHora" type="xs:dateTime" />
+                <xs:element name="utilizadorId" type="c:UtilizadorIdType" />
+                <xs:element name="equipaId" type="c:EquipaIdType" />
+                <xs:element name="projetoId" type="c:ProjetoIdType" />
+
+                <xs:element name="tipoTarefa" type="c:TipoTarefaType" />
+                <xs:element name="detalhesTarefa" type="tns:DetalhesTarefaType" />
+
+                <xs:element name="contexto" type="tns:ContextoType" />
+                <xs:element name="restricoes" type="tns:RestricoesType" />
+                <xs:element name="templateVersao" type="xs:positiveInteger" />
+            </xs:sequence>
+            <xs:attribute name="versao" type="xs:string" fixed="1" />
+        </xs:complexType>
+    </xs:element>
+
+    <xs:complexType name="DetalhesTarefaType">
+        <xs:choice>
+            <xs:element name="correcao">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="mensagemErro" type="c:TextoNaoVazioType" />
+                        <xs:element name="comportamentoEsperado" type="c:TextoNaoVazioType" />
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+            <xs:element name="refatorizacao">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="objetivo" type="c:TextoNaoVazioType" />
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+            <xs:element name="testes">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="framework" type="c:TextoNaoVazioType" />
+                        <xs:element name="casosCobertura" type="tns:ListaTextoType" />
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+            <xs:element name="explicacao">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="foco" type="c:TextoNaoVazioType" />
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+            <xs:element name="seguranca">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="categoriasVulnerabilidade" type="tns:ListaTextoType" />
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+        </xs:choice>
+    </xs:complexType>
+
+    <xs:complexType name="ListaTextoType">
+        <xs:sequence>
+            <xs:element name="item" type="c:TextoNaoVazioType" maxOccurs="unbounded" />
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="ContextoType">
+        <xs:sequence>
+            <xs:element name="linguagem" type="c:LinguagemType" />
+            <xs:element name="ficheirosOrigem" type="tns:ListaTextoType" />
+            <xs:element name="excertosCodigo" type="tns:ListaTextoType" />
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="RestricoesType">
+        <xs:sequence>
+            <xs:element name="modeloPretendido" type="c:ModeloIdType" />
+            <xs:element name="maxTokensResposta" type="c:MaxTokensType" />
+            <xs:element name="classificacaoDados" type="c:ClassificacaoDadosType" />
+        </xs:sequence>
+    </xs:complexType>
+
+</xs:schema>

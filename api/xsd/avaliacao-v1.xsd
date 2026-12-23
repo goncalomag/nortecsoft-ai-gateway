@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    targetNamespace="urn:nortecsoft:pei:avaliacao:v1"
+    xmlns:tns="urn:nortecsoft:pei:avaliacao:v1"
+    xmlns:c="urn:nortecsoft:pei:comuns:v1"
+    elementFormDefault="qualified">
+
+    <xs:import namespace="urn:nortecsoft:pei:comuns:v1"
+        schemaLocation="comuns-v1.xsd" />
+
+    <xs:element name="avaliacaoResposta">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="pedidoId" type="c:PedidoIdType" />
+                <xs:element name="dataHora" type="xs:dateTime" />
+                <xs:element name="resultado" type="c:ResultadoAvaliacaoType" />
+                <xs:element name="metricasTestes" type="tns:MetricasTestesType" minOccurs="0" />
+                <xs:element name="comentario" type="c:TextoNaoVazioType" minOccurs="0" />
+            </xs:sequence>
+            <xs:attribute name="versao" type="xs:string" fixed="1" />
+        </xs:complexType>
+    </xs:element>
+
+    <xs:complexType name="MetricasTestesType">
+        <xs:sequence>
+            <xs:element name="testesGerados" type="c:ContagemNaoNegativaType" />
+            <xs:element name="testesPassaram" type="c:ContagemNaoNegativaType" />
+        </xs:sequence>
+    </xs:complexType>
+
+</xs:schema>
