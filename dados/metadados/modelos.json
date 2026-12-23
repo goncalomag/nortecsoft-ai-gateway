@@ -1,0 +1,40 @@
+{
+  "ficheiro": "modelos.csv",
+  "descricao": "Modelos de linguagem disponibilizados pela plataforma (simulados)",
+  "separador": ",",
+  "codificacao": "UTF-8",
+  "colunas": [
+    {
+      "nome": "modeloId",
+      "descricao": "Identificador do modelo (M1…)"
+    },
+    {
+      "nome": "nome",
+      "descricao": "Nome do modelo"
+    },
+    {
+      "nome": "fornecedor",
+      "descricao": "Fornecedor do modelo"
+    },
+    {
+      "nome": "precoInputPor1MTokensEUR",
+      "descricao": "Preço, em euros, por milhão de tokens de entrada"
+    },
+    {
+      "nome": "precoOutputPor1MTokensEUR",
+      "descricao": "Preço, em euros, por milhão de tokens de saída"
+    },
+    {
+      "nome": "contextoMaxTokens",
+      "descricao": "Número máximo de tokens de entrada aceites"
+    },
+    {
+      "nome": "classificacaoMaxDados",
+      "descricao": "Classificação máxima dos dados que podem ser enviados ao modelo (publico < interno < confidencial)"
+    },
+    {
+      "nome": "latenciaMediaMs",
+      "descricao": "Latência média de resposta, em milissegundos"
+    }
+  ]
+}

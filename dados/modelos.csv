@@ -1,0 +1,6 @@
+modeloId,nome,fornecedor,precoInputPor1MTokensEUR,precoOutputPor1MTokensEUR,contextoMaxTokens,classificacaoMaxDados,latenciaMediaMs
+M1,nc-mini,NeuroCloud,0.15,0.6,128000,interno,350
+M2,nc-standard,NeuroCloud,1.0,4.0,200000,interno,900
+M3,nc-pro,NeuroCloud,5.0,20.0,200000,interno,2200
+M4,codeforge-tests,CodeForge AI,0.8,3.2,64000,interno,1100
+M5,local-coder,Interno (on-premises),0.0,0.0,32000,confidencial,1600

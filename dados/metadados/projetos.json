@@ -1,0 +1,28 @@
+{
+  "ficheiro": "projetos.csv",
+  "descricao": "Projetos de software",
+  "separador": ",",
+  "codificacao": "UTF-8",
+  "colunas": [
+    {
+      "nome": "projetoId",
+      "descricao": "Identificador do projeto (P01…)"
+    },
+    {
+      "nome": "nome",
+      "descricao": "Nome do projeto"
+    },
+    {
+      "nome": "equipaId",
+      "descricao": "Equipa responsável (ver equipas.csv)"
+    },
+    {
+      "nome": "linguagemPrincipal",
+      "descricao": "Linguagem principal do projeto"
+    },
+    {
+      "nome": "classificacaoDados",
+      "descricao": "Classificação dos dados do projeto: publico, interno ou confidencial"
+    }
+  ]
+}

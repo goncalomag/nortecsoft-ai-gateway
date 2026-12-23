@@ -1,0 +1,28 @@
+{
+  "ficheiro": "avaliacoes.csv",
+  "descricao": "Avaliação das respostas pelos programadores. Um registo por resposta avaliada.",
+  "separador": ",",
+  "codificacao": "UTF-8",
+  "colunas": [
+    {
+      "nome": "pedidoId",
+      "descricao": "Pedido avaliado (ver pedidos.csv)"
+    },
+    {
+      "nome": "dataHora",
+      "descricao": "Data e hora da avaliação"
+    },
+    {
+      "nome": "resultado",
+      "descricao": "aceite, aceite_com_alteracoes ou rejeitado"
+    },
+    {
+      "nome": "testesGerados",
+      "descricao": "Nas tarefas de testes: número de testes gerados"
+    },
+    {
+      "nome": "testesPassaram",
+      "descricao": "Nas tarefas de testes: número de testes gerados que passaram"
+    }
+  ]
+}

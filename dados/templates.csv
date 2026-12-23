@@ -1,0 +1,11 @@
+templateId,tipoTarefa,versao,dataInicio,descricao
+TPL-correcao-v1,correcao,1,2026-01-01,Template inicial
+TPL-correcao-v2,correcao,2,2026-04-01,Template revisto: contexto mais curto e critérios de aceitação explícitos
+TPL-refatorizacao-v1,refatorizacao,1,2026-01-01,Template inicial
+TPL-refatorizacao-v2,refatorizacao,2,2026-04-01,Template revisto: contexto mais curto e critérios de aceitação explícitos
+TPL-testes-v1,testes,1,2026-01-01,Template inicial
+TPL-testes-v2,testes,2,2026-04-01,Template revisto: contexto mais curto e critérios de aceitação explícitos
+TPL-explicacao-v1,explicacao,1,2026-01-01,Template inicial
+TPL-explicacao-v2,explicacao,2,2026-04-01,Template revisto: contexto mais curto e critérios de aceitação explícitos
+TPL-seguranca-v1,seguranca,1,2026-01-01,Template inicial
+TPL-seguranca-v2,seguranca,2,2026-04-01,Template revisto: contexto mais curto e critérios de aceitação explícitos

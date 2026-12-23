@@ -1,0 +1,28 @@
+{
+  "ficheiro": "equipas.csv",
+  "descricao": "Equipas de desenvolvimento da NortecSoft",
+  "separador": ",",
+  "codificacao": "UTF-8",
+  "colunas": [
+    {
+      "nome": "equipaId",
+      "descricao": "Identificador da equipa (T01…)"
+    },
+    {
+      "nome": "nome",
+      "descricao": "Nome da equipa"
+    },
+    {
+      "nome": "departamento",
+      "descricao": "Departamento a que pertence"
+    },
+    {
+      "nome": "orcamentoMensalEUR",
+      "descricao": "Orçamento mensal para utilização de IA, em euros"
+    },
+    {
+      "nome": "modelosAutorizados",
+      "descricao": "Modelos que a equipa pode usar (identificadores separados por |)"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "ficheiro": "templates.csv",
+  "descricao": "Versões dos templates de prompt por tipo de tarefa",
+  "separador": ",",
+  "codificacao": "UTF-8",
+  "colunas": [
+    {
+      "nome": "templateId",
+      "descricao": "Identificador do template"
+    },
+    {
+      "nome": "tipoTarefa",
+      "descricao": "correcao, refatorizacao, testes, explicacao ou seguranca"
+    },
+    {
+      "nome": "versao",
+      "descricao": "Versão do template"
+    },
+    {
+      "nome": "dataInicio",
+      "descricao": "Data a partir da qual a versão está disponível"
+    },
+    {
+      "nome": "descricao",
+      "descricao": "Descrição da versão"
+    }
+  ]
+}

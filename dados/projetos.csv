@@ -1,0 +1,15 @@
+projetoId,nome,equipaId,linguagemPrincipal,classificacaoDados
+P01,Portal do Cliente,T01,typescript,interno
+P02,Backoffice Comercial,T01,javascript,interno
+P03,App Faturação Mobile,T02,kotlin,confidencial
+P04,App Encomendas iOS,T02,swift,interno
+P05,Data Lake Vendas,T03,python,confidencial
+P06,Dashboards Direção,T03,sql,interno
+P07,Gateway de Pagamentos,T04,java,confidencial
+P08,Integração ERP,T04,csharp,interno
+P09,Testes E2E Portal,T05,typescript,interno
+P10,Testes API Pagamentos,T05,java,confidencial
+P11,Infraestrutura Cloud,T06,yaml,interno
+P12,Pipeline CI/CD,T06,bash,interno
+P13,Motor de Recomendações,T03,python,interno
+P14,Serviço de Notificações,T04,java,publico

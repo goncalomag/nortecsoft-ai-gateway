@@ -1,0 +1,32 @@
+{
+  "ficheiro": "utilizadores.csv",
+  "descricao": "Programadores que utilizam a plataforma",
+  "separador": ",",
+  "codificacao": "UTF-8",
+  "colunas": [
+    {
+      "nome": "userId",
+      "descricao": "Identificador do programador (U001…)"
+    },
+    {
+      "nome": "nome",
+      "descricao": "Nome"
+    },
+    {
+      "nome": "email",
+      "descricao": "Email profissional"
+    },
+    {
+      "nome": "equipaId",
+      "descricao": "Equipa (ver equipas.csv)"
+    },
+    {
+      "nome": "perfil",
+      "descricao": "Perfil: estagiario, junior, pleno ou senior"
+    },
+    {
+      "nome": "dataEntrada",
+      "descricao": "Data de entrada na empresa"
+    }
+  ]
+}

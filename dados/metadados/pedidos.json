@@ -1,0 +1,64 @@
+{
+  "ficheiro": "pedidos.csv",
+  "descricao": "Histórico de pedidos à plataforma de IA (janeiro a junho de 2026). Um registo por pedido.",
+  "separador": ",",
+  "codificacao": "UTF-8",
+  "colunas": [
+    {
+      "nome": "pedidoId",
+      "descricao": "Identificador do pedido"
+    },
+    {
+      "nome": "dataHora",
+      "descricao": "Data e hora do pedido (ISO 8601)"
+    },
+    {
+      "nome": "userId",
+      "descricao": "Programador (ver utilizadores.csv)"
+    },
+    {
+      "nome": "projetoId",
+      "descricao": "Projeto (ver projetos.csv)"
+    },
+    {
+      "nome": "tipoTarefa",
+      "descricao": "correcao, refatorizacao, testes, explicacao ou seguranca"
+    },
+    {
+      "nome": "linguagem",
+      "descricao": "Linguagem do código enviado"
+    },
+    {
+      "nome": "modeloId",
+      "descricao": "Modelo pedido (ver modelos.csv)"
+    },
+    {
+      "nome": "templateVersao",
+      "descricao": "Versão do template de prompt usada"
+    },
+    {
+      "nome": "tokensInput",
+      "descricao": "Tokens de entrada (vazio se rejeitado; 0 se servido pela cache)"
+    },
+    {
+      "nome": "tokensOutput",
+      "descricao": "Tokens de saída (vazio se rejeitado; 0 se servido pela cache)"
+    },
+    {
+      "nome": "latenciaMs",
+      "descricao": "Tempo de resposta, em milissegundos (vazio se rejeitado)"
+    },
+    {
+      "nome": "estado",
+      "descricao": "respondido (pelo modelo), cache (resposta reutilizada de um pedido semelhante) ou rejeitado"
+    },
+    {
+      "nome": "motivoRejeicao",
+      "descricao": "Se rejeitado: xsd_invalido, modelo_nao_autorizado, dados_confidenciais ou orcamento_esgotado"
+    },
+    {
+      "nome": "resumo",
+      "descricao": "Resumo, em texto livre, do que foi pedido"
+    }
+  ]
+}

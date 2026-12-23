@@ -1,0 +1,25 @@
+# Dependências e segredos
+node_modules/
+api/node_modules/
+mock-llm/node_modules/
+.env
+api/.env
+.env.*
+!.env.example
+api/!.env.example
+
+# Logs e artefactos temporários
+*.log
+npm-debug.log*
+dist/
+build/
+*.zip
+
+# Sistema operativo (Windows)
+Thumbs.db
+Desktop.ini
+ehthumbs.db
+
+# Editor (opcional: mantém só se não quiseres partilhar definições locais)
+.vscode/
+!.vscode/extensions.json

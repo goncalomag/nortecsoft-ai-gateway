@@ -1,0 +1,7 @@
+equipaId,nome,departamento,orcamentoMensalEUR,modelosAutorizados
+T01,Plataforma Web,Produto,6.0,M1|M2|M3
+T02,Mobile,Produto,3.0,M1|M2
+T03,Dados e Analytics,Dados,5.0,M1|M2|M3|M4
+T04,Integrações,Plataforma,3.0,M1|M2|M5
+T05,Qualidade (QA),Plataforma,2.0,M1|M4
+T06,DevOps e Segurança,Plataforma,6.0,M1|M2|M3|M5
