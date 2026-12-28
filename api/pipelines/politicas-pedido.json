@@ -1,0 +1,143 @@
+[
+  {
+    "$lookup": {
+      "from": "ops_modelos",
+      "let": { "modelo": "$$modeloId" },
+      "pipeline": [
+        { "$match": { "$expr": { "$eq": ["$modeloId", "$$modelo"] } } },
+        { "$limit": 1 }
+      ],
+      "as": "modeloDoc"
+    }
+  },
+  { "$unwind": { "path": "$modeloDoc", "preserveNullAndEmptyArrays": true } },
+  {
+    "$lookup": {
+      "from": "ops_projetos",
+      "let": { "proj": "$$projetoId" },
+      "pipeline": [
+        { "$match": { "$expr": { "$eq": ["$projetoId", "$$proj"] } } },
+        { "$limit": 1 }
+      ],
+      "as": "projetoDoc"
+    }
+  },
+  { "$unwind": { "path": "$projetoDoc", "preserveNullAndEmptyArrays": true } },
+  {
+    "$addFields": {
+      "rankClass": {
+        "publico": 1,
+        "interno": 2,
+        "confidencial": 3
+      }
+    }
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "equipaId": 1,
+      "orcamentoMensalEUR": 1,
+      "consumoMesAtualEUR": { "$ifNull": ["$consumoMesAtualEUR", 0] },
+      "modelosAutorizados": { "$ifNull": ["$modelosAutorizados", []] },
+      "modeloExiste": { "$ne": ["$modeloDoc", null] },
+      "precoInputPor1M": { "$ifNull": ["$modeloDoc.precoInputPor1M", 0] },
+      "precoOutputPor1M": { "$ifNull": ["$modeloDoc.precoOutputPor1M", 0] },
+      "modeloAutorizado": {
+        "$in": ["$$modeloId", { "$ifNull": ["$modelosAutorizados", []] }]
+      },
+      "classificacaoPedidoRank": {
+        "$let": {
+          "vars": { "map": { "publico": 1, "interno": 2, "confidencial": 3 } },
+          "in": {
+            "$ifNull": [
+              {
+                "$getField": {
+                  "field": "$$classificacaoPedido",
+                  "input": "$$map"
+                }
+              },
+              99
+            ]
+          }
+        }
+      },
+      "classificacaoModeloRank": {
+        "$let": {
+          "vars": { "map": { "publico": 1, "interno": 2, "confidencial": 3 } },
+          "in": {
+            "$ifNull": [
+              {
+                "$getField": {
+                  "field": "$modeloDoc.classificacaoMaxDados",
+                  "input": "$$map"
+                }
+              },
+              0
+            ]
+          }
+        }
+      },
+      "classificacaoProjetoRank": {
+        "$let": {
+          "vars": { "map": { "publico": 1, "interno": 2, "confidencial": 3 } },
+          "in": {
+            "$ifNull": [
+              {
+                "$getField": {
+                  "field": "$projetoDoc.classificacaoDados",
+                  "input": "$$map"
+                }
+              },
+              99
+            ]
+          }
+        }
+      },
+      "orcamentoDisponivelEUR": {
+        "$subtract": [
+          { "$ifNull": ["$orcamentoMensalEUR", 0] },
+          { "$ifNull": ["$consumoMesAtualEUR", 0] }
+        ]
+      }
+    }
+  },
+  {
+    "$addFields": {
+      "classificacaoOk": {
+        "$and": [
+          "$modeloExiste",
+          { "$lte": ["$classificacaoPedidoRank", "$classificacaoModeloRank"] },
+          { "$lte": ["$classificacaoProjetoRank", "$classificacaoModeloRank"] }
+        ]
+      },
+      "orcamentoOk": { "$gt": ["$orcamentoDisponivelEUR", 0] }
+    }
+  },
+  {
+    "$addFields": {
+      "permitido": {
+        "$and": ["$modeloAutorizado", "$classificacaoOk", "$orcamentoOk"]
+      },
+      "motivo": {
+        "$switch": {
+          "branches": [
+            {
+              "case": { "$not": "$modeloExiste" },
+              "then": "modelo_desconhecido"
+            },
+            {
+              "case": { "$not": "$modeloAutorizado" },
+              "then": "modelo_nao_autorizado"
+            },
+            {
+              "case": { "$not": "$classificacaoOk" },
+              "then": "classificacao_excede_limite"
+            },
+            { "case": { "$not": "$orcamentoOk" }, "then": "orcamento_esgotado" }
+          ],
+          "default": null
+        }
+      }
+    }
+  }
+]

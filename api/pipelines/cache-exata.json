@@ -1,0 +1,11 @@
+[
+  { "$match": { "resposta": { "$exists": true } } },
+  {
+    "$project": {
+      "_id": 0,
+      "cacheKey": 1,
+      "resposta": 1,
+      "atualizadoEm": 1
+    }
+  }
+]

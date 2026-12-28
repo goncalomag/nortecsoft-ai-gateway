@@ -1,6 +1,5 @@
 // Gateway de IA da NortecSoft (TP de PEI)
-// Executar com: npm start   (npm run dev reinicia ao gravar)
-require("dotenv").config({ quiet: true });          // lê o ficheiro .env
+require("dotenv").config({ quiet: true });         
 const express = require("express");
 const fs = require("fs");
 const path = require("path");
