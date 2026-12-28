@@ -47,48 +47,82 @@
       },
       "classificacaoPedidoRank": {
         "$let": {
-          "vars": { "map": { "publico": 1, "interno": 2, "confidencial": 3 } },
-          "in": {
-            "$ifNull": [
-              {
-                "$getField": {
-                  "field": "$$classificacaoPedido",
-                  "input": "$$map"
+          "vars": {
+            "map": { "publico": 1, "interno": 2, "confidencial": 3 },
+            "k": {
+              "$trim": {
+                "input": {
+                  "$toString": { "$ifNull": ["$$classificacaoPedido", ""] }
                 }
-              },
-              99
+              }
+            }
+          },
+          "in": {
+            "$cond": [
+              { "$eq": ["$$k", ""] },
+              99,
+              {
+                "$ifNull": [
+                  { "$getField": { "field": "$$k", "input": "$$map" } },
+                  99
+                ]
+              }
             ]
           }
         }
       },
       "classificacaoModeloRank": {
         "$let": {
-          "vars": { "map": { "publico": 1, "interno": 2, "confidencial": 3 } },
-          "in": {
-            "$ifNull": [
-              {
-                "$getField": {
-                  "field": "$modeloDoc.classificacaoMaxDados",
-                  "input": "$$map"
+          "vars": {
+            "map": { "publico": 1, "interno": 2, "confidencial": 3 },
+            "k": {
+              "$trim": {
+                "input": {
+                  "$toString": {
+                    "$ifNull": ["$modeloDoc.classificacaoMaxDados", ""]
+                  }
                 }
-              },
-              0
+              }
+            }
+          },
+          "in": {
+            "$cond": [
+              { "$eq": ["$$k", ""] },
+              0,
+              {
+                "$ifNull": [
+                  { "$getField": { "field": "$$k", "input": "$$map" } },
+                  0
+                ]
+              }
             ]
           }
         }
       },
       "classificacaoProjetoRank": {
         "$let": {
-          "vars": { "map": { "publico": 1, "interno": 2, "confidencial": 3 } },
-          "in": {
-            "$ifNull": [
-              {
-                "$getField": {
-                  "field": "$projetoDoc.classificacaoDados",
-                  "input": "$$map"
+          "vars": {
+            "map": { "publico": 1, "interno": 2, "confidencial": 3 },
+            "k": {
+              "$trim": {
+                "input": {
+                  "$toString": {
+                    "$ifNull": ["$projetoDoc.classificacaoDados", ""]
+                  }
                 }
-              },
-              99
+              }
+            }
+          },
+          "in": {
+            "$cond": [
+              { "$eq": ["$$k", ""] },
+              99,
+              {
+                "$ifNull": [
+                  { "$getField": { "field": "$$k", "input": "$$map" } },
+                  99
+                ]
+              }
             ]
           }
         }
@@ -133,7 +167,10 @@
               "case": { "$not": "$classificacaoOk" },
               "then": "classificacao_excede_limite"
             },
-            { "case": { "$not": "$orcamentoOk" }, "then": "orcamento_esgotado" }
+            {
+              "case": { "$not": "$orcamentoOk" },
+              "then": "orcamento_esgotado"
+            }
           ],
           "default": null
         }

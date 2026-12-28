@@ -72,6 +72,10 @@ function hashPedidoNormalizado(pedido, prompt) {
   return crypto.createHash("sha256").update(payload).digest("hex");
 }
 
+function isDuplicateKeyError(err) {
+  return err && (err.code === 11000 || err.codeName === "DuplicateKey");
+}
+
 router.post("/pedidos", async (req, res) => {
   const xml = typeof req.body === "string" ? req.body.trim() : "";
   const db = obterBd();
@@ -137,6 +141,26 @@ router.post("/pedidos", async (req, res) => {
     });
   }
 
+  // 2b. Unicidade do pedidoId
+  const pedidoJaExiste = await db
+    .collection("ops_pedidos_log")
+    .findOne(
+      { pedidoId: pedido.pedidoId },
+      { projection: { _id: 1, estado: 1, dataHora: 1 } },
+    );
+
+  if (pedidoJaExiste) {
+    return res.status(409).json({
+      estado: "rejeitado",
+      motivo: "pedidoId_duplicado",
+      mensagem: `Já existe um pedido registado com pedidoId '${pedido.pedidoId}'. Usa um novo ID.`,
+      existente: {
+        estado: pedidoJaExiste.estado,
+        dataHora: pedidoJaExiste.dataHora,
+      },
+    });
+  }
+
   const modeloId = pedido.restricoes?.modeloPretendido;
   const classificacaoPedido = pedido.restricoes?.classificacaoDados;
 
@@ -160,14 +184,25 @@ router.post("/pedidos", async (req, res) => {
     const motivo = !politicaFinal
       ? "equipa_desconhecida"
       : politicaFinal.motivo;
-    await db.collection("ops_pedidos_log").insertOne({
-      pedidoId: pedido.pedidoId,
-      dataHora: agora,
-      estado: "rejeitado",
-      motivoRejeicao: motivo,
-      pedido,
-      xmlOriginal: xml,
-    });
+    try {
+      await db.collection("ops_pedidos_log").insertOne({
+        pedidoId: pedido.pedidoId,
+        dataHora: agora,
+        estado: "rejeitado",
+        motivoRejeicao: motivo,
+        pedido,
+        xmlOriginal: xml,
+      });
+    } catch (err) {
+      if (isDuplicateKeyError(err)) {
+        return res.status(409).json({
+          estado: "rejeitado",
+          motivo: "pedidoId_duplicado",
+          mensagem: `Já existe um pedido registado com pedidoId '${pedido.pedidoId}'.`,
+        });
+      }
+      throw err;
+    }
     return res.status(403).json({ estado: "rejeitado", motivo });
   }
 
@@ -180,16 +215,27 @@ router.post("/pedidos", async (req, res) => {
     .toArray();
 
   if (cached) {
-    await db.collection("ops_pedidos_log").insertOne({
-      pedidoId: pedido.pedidoId,
-      dataHora: agora,
-      estado: "cache",
-      cacheKey,
-      pedido,
-      resposta: cached.resposta,
-      custoEUR: 0,
-      xmlOriginal: xml,
-    });
+    try {
+      await db.collection("ops_pedidos_log").insertOne({
+        pedidoId: pedido.pedidoId,
+        dataHora: agora,
+        estado: "cache",
+        cacheKey,
+        pedido,
+        resposta: cached.resposta,
+        custoEUR: 0,
+        xmlOriginal: xml,
+      });
+    } catch (err) {
+      if (isDuplicateKeyError(err)) {
+        return res.status(409).json({
+          estado: "rejeitado",
+          motivo: "pedidoId_duplicado",
+          mensagem: `Já existe um pedido registado com pedidoId '${pedido.pedidoId}'.`,
+        });
+      }
+      throw err;
+    }
     return res.status(200).json({
       estado: "cache",
       cacheHit: true,
@@ -208,15 +254,26 @@ router.post("/pedidos", async (req, res) => {
     });
   } catch (err) {
     const codigo = err.codigo || "LLM_INDISPONIVEL";
-    await db.collection("ops_pedidos_log").insertOne({
-      pedidoId: pedido.pedidoId,
-      dataHora: agora,
-      estado: "erro_llm",
-      motivoRejeicao: codigo,
-      mensagem: err.message,
-      pedido,
-      xmlOriginal: xml,
-    });
+    try {
+      await db.collection("ops_pedidos_log").insertOne({
+        pedidoId: pedido.pedidoId,
+        dataHora: agora,
+        estado: "erro_llm",
+        motivoRejeicao: codigo,
+        mensagem: err.message,
+        pedido,
+        xmlOriginal: xml,
+      });
+    } catch (insertErr) {
+      if (isDuplicateKeyError(insertErr)) {
+        return res.status(409).json({
+          estado: "rejeitado",
+          motivo: "pedidoId_duplicado",
+          mensagem: `Já existe um pedido registado com pedidoId '${pedido.pedidoId}'.`,
+        });
+      }
+      throw insertErr;
+    }
     return res.status(err.status || 503).json({
       estado: "erro_llm",
       motivo: codigo,
@@ -248,16 +305,27 @@ router.post("/pedidos", async (req, res) => {
       { $inc: { consumoMesAtualEUR: custoEUR }, $set: { atualizadoEm: agora } },
     );
 
-  await db.collection("ops_pedidos_log").insertOne({
-    pedidoId: pedido.pedidoId,
-    dataHora: agora,
-    estado: "respondido",
-    cacheKey,
-    pedido,
-    resposta: llmRes,
-    custoEUR,
-    xmlOriginal: xml,
-  });
+  try {
+    await db.collection("ops_pedidos_log").insertOne({
+      pedidoId: pedido.pedidoId,
+      dataHora: agora,
+      estado: "respondido",
+      cacheKey,
+      pedido,
+      resposta: llmRes,
+      custoEUR,
+      xmlOriginal: xml,
+    });
+  } catch (err) {
+    if (isDuplicateKeyError(err)) {
+      return res.status(409).json({
+        estado: "rejeitado",
+        motivo: "pedidoId_duplicado",
+        mensagem: `Já existe um pedido registado com pedidoId '${pedido.pedidoId}'.`,
+      });
+    }
+    throw err;
+  }
 
   return res.status(200).json({
     estado: "respondido",
