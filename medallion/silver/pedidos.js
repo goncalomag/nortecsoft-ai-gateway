@@ -4,6 +4,16 @@ load("./medallion/_lib/db.js");
   const targetDb = obterDb();
   const src = targetDb.getCollection("bronze_pedidos");
   const dst = targetDb.getCollection("silver_pedidos");
+  const stateCol = targetDb.getCollection("medallion_state");
+
+  const fullRefresh = String(process.env.FULL_REFRESH || "") === "1";
+  const stateId = "silver_pedidos";
+  const prevState = fullRefresh
+    ? null
+    : await stateCol.findOne({ _id: stateId });
+  const watermark = prevState?.ultimaDataHora
+    ? new Date(prevState.ultimaDataHora)
+    : null;
 
   try {
     await dst.createIndex({ pedidoId: 1 }, { unique: true });
@@ -93,7 +103,30 @@ load("./medallion/_lib/db.js");
     },
   };
 
+  const matchIncremental = watermark
+    ? [
+        {
+          $match: {
+            $expr: {
+              $gte: [
+                {
+                  $convert: {
+                    input: "$dataHora",
+                    to: "date",
+                    onError: new Date(0),
+                    onNull: new Date(0),
+                  },
+                },
+                new Date(watermark.getTime() - 1000),
+              ],
+            },
+          },
+        },
+      ]
+    : [];
+
   const pipeline = [
+    ...matchIncremental,
     {
       $project: {
         _id: 0,
@@ -167,7 +200,24 @@ load("./medallion/_lib/db.js");
     },
   ];
 
+  const candidatos = watermark
+    ? await src.aggregate([...matchIncremental, { $count: "n" }]).toArray()
+    : [];
   await src.aggregate(pipeline).toArray();
+
+  const maxDoc = await dst
+    .find({ dataHora: { $ne: null } }, { _id: 0, dataHora: 1 })
+    .sort({ dataHora: -1 })
+    .limit(1)
+    .toArray();
+
+  const novoWatermark = maxDoc[0]?.dataHora || watermark || new Date();
+  await stateCol.updateOne(
+    { _id: stateId },
+    { $set: { ultimaDataHora: novoWatermark, atualizadoEm: new Date() } },
+    { upsert: true },
+  );
+
   const total = await dst.countDocuments();
   const porEstado = await dst
     .aggregate([
@@ -180,6 +230,10 @@ load("./medallion/_lib/db.js");
     ok: true,
     db: targetDb.getName(),
     colecao: "silver_pedidos",
+    modo: watermark ? "incremental" : "full",
+    watermarkAnterior: watermark,
+    novoWatermark,
+    candidatosBronze: watermark ? (candidatos[0]?.n ?? 0) : total,
     total,
     porEstado,
   });

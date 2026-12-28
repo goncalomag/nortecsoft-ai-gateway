@@ -3,7 +3,18 @@ load("./medallion/_lib/db.js");
 (async () => {
   const targetDb = obterDb();
   const src = targetDb.getCollection("silver_pedidos");
+  const avalsCol = targetDb.getCollection("silver_avaliacoes");
   const dst = targetDb.getCollection("gold_pedidos_enriquecidos");
+  const stateCol = targetDb.getCollection("medallion_state");
+
+  const fullRefresh = String(process.env.FULL_REFRESH || "") === "1";
+  const stateId = "gold_pedidos_enriquecidos";
+  const prevState = fullRefresh
+    ? null
+    : await stateCol.findOne({ _id: stateId });
+  const watermark = prevState?.ultimaSilverAt
+    ? new Date(prevState.ultimaSilverAt)
+    : null;
 
   try {
     await dst.createIndex({ pedidoId: 1 }, { unique: true });
@@ -11,11 +22,36 @@ load("./medallion/_lib/db.js");
     await dst.createIndex({ modeloId: 1 });
     await dst.createIndex({ estado: 1 });
     await dst.createIndex({ dataHora: -1 });
+    await src.createIndex({ _silverAt: 1 });
+    await avalsCol.createIndex({ _silverAt: 1 });
   } catch (e) {
     if (e.codeName !== "IndexOptionsConflict" && e.code !== 85) throw e;
   }
 
+  const matchIncremental = [];
+  if (watermark) {
+    const corte = new Date(watermark.getTime() - 1000);
+    const idsAvaliacoes = await avalsCol.distinct("pedidoId", {
+      _silverAt: { $gte: corte },
+    });
+
+    if (idsAvaliacoes.length > 0) {
+      const idsPedidosAlterados = await src.distinct("pedidoId", {
+        _silverAt: { $gte: corte },
+      });
+      const idsAlvo = [...new Set([...idsPedidosAlterados, ...idsAvaliacoes])];
+      matchIncremental.push({
+        $match: { pedidoId: { $in: idsAlvo } },
+      });
+    } else {
+      matchIncremental.push({
+        $match: { _silverAt: { $gte: corte } },
+      });
+    }
+  }
+
   const pipeline = [
+    ...matchIncremental,
     {
       $lookup: {
         from: "silver_projetos",
@@ -178,7 +214,23 @@ load("./medallion/_lib/db.js");
     },
   ];
 
+  const candidatos = watermark
+    ? await src.aggregate([...matchIncremental, { $count: "n" }]).toArray()
+    : [];
   await src.aggregate(pipeline, { allowDiskUse: true }).toArray();
+
+  const maxSilver = await src
+    .find({ _silverAt: { $ne: null } }, { _id: 0, _silverAt: 1 })
+    .sort({ _silverAt: -1 })
+    .limit(1)
+    .toArray();
+
+  const novoWatermark = maxSilver[0]?._silverAt || watermark || new Date();
+  await stateCol.updateOne(
+    { _id: stateId },
+    { $set: { ultimaSilverAt: novoWatermark, atualizadoEm: new Date() } },
+    { upsert: true },
+  );
 
   const total = await dst.countDocuments();
   const semEquipa = await dst.countDocuments({ equipaId: "SEM_EQUIPA" });
@@ -188,6 +240,10 @@ load("./medallion/_lib/db.js");
     ok: true,
     db: targetDb.getName(),
     colecao: "gold_pedidos_enriquecidos",
+    modo: watermark ? "incremental" : "full",
+    watermarkAnterior: watermark,
+    novoWatermark,
+    candidatosSilver: watermark ? (candidatos[0]?.n ?? 0) : total,
     total,
     semEquipa,
     semTemplate,
