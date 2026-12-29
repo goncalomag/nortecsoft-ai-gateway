@@ -1,0 +1,45 @@
+[
+  { "$match": {} },
+  {
+    "$group": {
+      "_id": { "$ifNull": ["$userId", "SEM_UTILIZADOR"] },
+      "utilizadorNome": {
+        "$first": { "$ifNull": ["$utilizadorNome", "Sem nome"] }
+      },
+      "utilizadorPerfil": {
+        "$first": { "$ifNull": ["$utilizadorPerfil", "sem_perfil"] }
+      },
+      "equipaId": { "$first": { "$ifNull": ["$equipaId", "SEM_EQUIPA"] } },
+      "equipaNome": { "$first": { "$ifNull": ["$equipaNome", "Sem equipa"] } },
+      "pedidos": { "$sum": 1 },
+      "tokensInput": { "$sum": { "$ifNull": ["$tokensInput", 0] } },
+      "tokensOutput": { "$sum": { "$ifNull": ["$tokensOutput", 0] } },
+      "tokensTotal": {
+        "$sum": {
+          "$add": [
+            { "$ifNull": ["$tokensInput", 0] },
+            { "$ifNull": ["$tokensOutput", 0] }
+          ]
+        }
+      },
+      "custoTotalEUR": { "$sum": { "$ifNull": ["$custoEstimadoEUR", 0] } }
+    }
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "userId": "$_id",
+      "utilizadorNome": 1,
+      "utilizadorPerfil": 1,
+      "equipaId": 1,
+      "equipaNome": 1,
+      "pedidos": 1,
+      "tokensInput": 1,
+      "tokensOutput": 1,
+      "tokensTotal": 1,
+      "custoTotalEUR": { "$round": ["$custoTotalEUR", 6] }
+    }
+  },
+  { "$sort": { "tokensTotal": -1, "custoTotalEUR": -1, "userId": 1 } },
+  { "$limit": 10 }
+]
