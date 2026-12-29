@@ -1,0 +1,91 @@
+[
+  { "$match": {} },
+  {
+    "$project": {
+      "linguagem": {
+        "$toLower": {
+          "$trim": {
+            "input": {
+              "$ifNull": [
+                "$linguagemChave",
+                { "$ifNull": ["$linguagem", "sem_linguagem"] }
+              ]
+            }
+          }
+        }
+      },
+      "modeloId": { "$ifNull": ["$modeloId", "SEM_MODELO"] },
+      "modeloNome": { "$ifNull": ["$modeloNome", "Sem modelo"] },
+      "fornecedor": { "$ifNull": ["$fornecedor", "Sem fornecedor"] },
+      "testesGerados": {
+        "$ifNull": ["$testesGeradosTotal", { "$ifNull": ["$testesGerados", 0] }]
+      },
+      "testesPassados": {
+        "$ifNull": [
+          "$testesPassaramTotal",
+          { "$ifNull": ["$testesPassados", 0] }
+        ]
+      }
+    }
+  },
+  {
+    "$match": {
+      "testesGerados": { "$gt": 0 }
+    }
+  },
+  {
+    "$group": {
+      "_id": {
+        "linguagem": "$linguagem",
+        "modeloId": "$modeloId"
+      },
+      "modeloNome": { "$first": "$modeloNome" },
+      "fornecedor": { "$first": "$fornecedor" },
+      "pedidosComTestes": { "$sum": 1 },
+      "totalTestesGerados": { "$sum": "$testesGerados" },
+      "totalTestesPassados": { "$sum": "$testesPassados" }
+    }
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "linguagem": "$_id.linguagem",
+      "modeloId": "$_id.modeloId",
+      "modeloNome": 1,
+      "fornecedor": 1,
+      "pedidosComTestes": 1,
+      "totalTestesGerados": 1,
+      "totalTestesPassados": 1,
+      "totalTestesFalhados": {
+        "$subtract": ["$totalTestesGerados", "$totalTestesPassados"]
+      },
+      "pctTestesPassados": {
+        "$cond": [
+          { "$gt": ["$totalTestesGerados", 0] },
+          {
+            "$round": [
+              {
+                "$multiply": [
+                  {
+                    "$divide": ["$totalTestesPassados", "$totalTestesGerados"]
+                  },
+                  100
+                ]
+              },
+              2
+            ]
+          },
+          0
+        ]
+      }
+    }
+  },
+  {
+    "$sort": {
+      "linguagem": 1,
+      "pctTestesPassados": -1,
+      "totalTestesGerados": -1,
+      "modeloId": 1
+    }
+  }
+]
