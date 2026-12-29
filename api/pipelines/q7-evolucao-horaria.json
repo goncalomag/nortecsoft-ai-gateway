@@ -1,0 +1,47 @@
+[
+  { "$match": {} },
+  {
+    "$group": {
+      "_id": {
+        "$hour": {
+          "date": "$dataHora",
+          "timezone": "Europe/Lisbon"
+        }
+      },
+      "totalPedidos": { "$sum": 1 },
+      "pedidosRespondidos": {
+        "$sum": { "$cond": [{ "$eq": ["$estado", "respondido"] }, 1, 0] }
+      },
+      "latenciaMediaMs": {
+        "$avg": {
+          "$cond": [
+            {
+              "$and": [
+                { "$eq": ["$estado", "respondido"] },
+                { "$ne": ["$latenciaMs", null] }
+              ]
+            },
+            "$latenciaMs",
+            null
+          ]
+        }
+      }
+    }
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "hora": "$_id",
+      "totalPedidos": 1,
+      "pedidosRespondidos": 1,
+      "latenciaMediaMs": {
+        "$cond": [
+          { "$ne": ["$latenciaMediaMs", null] },
+          { "$round": ["$latenciaMediaMs", 2] },
+          null
+        ]
+      }
+    }
+  },
+  { "$sort": { "hora": 1 } }
+]
