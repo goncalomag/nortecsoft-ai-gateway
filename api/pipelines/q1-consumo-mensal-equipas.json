@@ -1,0 +1,73 @@
+[
+  { "$match": {} },
+  {
+    "$group": {
+      "_id": {
+        "mes": {
+          "$dateToString": {
+            "format": "%Y-%m",
+            "date": "$dataHora"
+          }
+        },
+        "equipaId": "$equipaId"
+      },
+      "equipaNome": { "$first": "$equipaNome" },
+      "departamento": { "$first": "$departamento" },
+      "orcamentoMensalEUR": { "$first": "$orcamentoMensalEUR" },
+      "pedidos": { "$sum": 1 },
+      "tokensInput": { "$sum": { "$ifNull": ["$tokensInput", 0] } },
+      "tokensOutput": { "$sum": { "$ifNull": ["$tokensOutput", 0] } },
+      "custoTotalEUR": { "$sum": { "$ifNull": ["$custoEstimadoEUR", 0] } }
+    }
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "mes": "$_id.mes",
+      "equipaId": "$_id.equipaId",
+      "equipaNome": 1,
+      "departamento": 1,
+      "pedidos": 1,
+      "tokensInput": 1,
+      "tokensOutput": 1,
+      "tokensTotal": { "$add": ["$tokensInput", "$tokensOutput"] },
+      "custoTotalEUR": { "$round": ["$custoTotalEUR", 6] },
+      "orcamentoMensalEUR": 1,
+      "percentagemOrcamento": {
+        "$cond": [
+          { "$gt": [{ "$ifNull": ["$orcamentoMensalEUR", 0] }, 0] },
+          {
+            "$round": [
+              {
+                "$multiply": [
+                  { "$divide": ["$custoTotalEUR", "$orcamentoMensalEUR"] },
+                  100
+                ]
+              },
+              2
+            ]
+          },
+          null
+        ]
+      },
+      "ultrapassou80Pct": {
+        "$cond": [
+          { "$gt": [{ "$ifNull": ["$orcamentoMensalEUR", 0] }, 0] },
+          {
+            "$gt": [
+              {
+                "$multiply": [
+                  { "$divide": ["$custoTotalEUR", "$orcamentoMensalEUR"] },
+                  100
+                ]
+              },
+              80
+            ]
+          },
+          false
+        ]
+      }
+    }
+  },
+  { "$sort": { "mes": -1, "percentagemOrcamento": -1, "custoTotalEUR": -1 } }
+]

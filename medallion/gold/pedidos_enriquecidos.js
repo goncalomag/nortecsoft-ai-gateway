@@ -192,6 +192,7 @@ load("./medallion/_lib/db.js");
         equipaId: { $ifNull: ["$equipaIdResolvido", "SEM_EQUIPA"] },
         equipaNome: { $ifNull: ["$equipaDoc.nome", "Sem equipa"] },
         departamento: "$equipaDoc.departamento",
+        orcamentoMensalEUR: "$equipaDoc.orcamentoMensalEUR",
         modeloId: 1,
         modeloNome: "$modeloDoc.nome",
         fornecedor: "$modeloDoc.fornecedor",
