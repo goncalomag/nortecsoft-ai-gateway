@@ -1,0 +1,90 @@
+[
+  { "$match": {} },
+  {
+    "$group": {
+      "_id": {
+        "modeloId": { "$ifNull": ["$modeloId", "SEM_MODELO"] },
+        "tipoTarefa": {
+          "$toLower": {
+            "$trim": {
+              "input": {
+                "$ifNull": [
+                  "$tipoTarefaChave",
+                  { "$ifNull": ["$tipoTarefa", "sem_tipo_tarefa"] }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "modeloNome": { "$first": { "$ifNull": ["$modeloNome", "Sem modelo"] } },
+      "fornecedor": {
+        "$first": { "$ifNull": ["$fornecedor", "Sem fornecedor"] }
+      },
+      "totalAvaliados": { "$sum": 1 },
+      "aceites": {
+        "$sum": {
+          "$cond": [{ "$eq": ["$ultimoResultadoAvaliacao", "aceite"] }, 1, 0]
+        }
+      },
+      "aceitesComAlteracoes": {
+        "$sum": {
+          "$cond": [
+            { "$eq": ["$ultimoResultadoAvaliacao", "aceite_com_alteracoes"] },
+            1,
+            0
+          ]
+        }
+      },
+      "rejeitados": {
+        "$sum": {
+          "$cond": [{ "$eq": ["$ultimoResultadoAvaliacao", "rejeitado"] }, 1, 0]
+        }
+      }
+    }
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "modeloId": "$_id.modeloId",
+      "modeloNome": 1,
+      "fornecedor": 1,
+      "tipoTarefa": "$_id.tipoTarefa",
+      "totalAvaliados": 1,
+      "aceites": 1,
+      "aceitesComAlteracoes": 1,
+      "rejeitados": 1,
+      "aceitesTotal": { "$add": ["$aceites", "$aceitesComAlteracoes"] },
+      "taxaAceitacaoPct": {
+        "$cond": [
+          { "$gt": ["$totalAvaliados", 0] },
+          {
+            "$round": [
+              {
+                "$multiply": [
+                  {
+                    "$divide": [
+                      { "$add": ["$aceites", "$aceitesComAlteracoes"] },
+                      "$totalAvaliados"
+                    ]
+                  },
+                  100
+                ]
+              },
+              2
+            ]
+          },
+          0
+        ]
+      }
+    }
+  },
+  {
+    "$sort": {
+      "taxaAceitacaoPct": -1,
+      "totalAvaliados": -1,
+      "modeloId": 1,
+      "tipoTarefa": 1
+    }
+  }
+]
