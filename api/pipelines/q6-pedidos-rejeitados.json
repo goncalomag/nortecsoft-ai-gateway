@@ -1,0 +1,65 @@
+[
+  { "$match": {} },
+  {
+    "$facet": {
+      "mediaGlobal": [
+        { "$match": { "estado": "respondido" } },
+        {
+          "$group": {
+            "_id": null,
+            "mediaTokensInput": { "$avg": { "$ifNull": ["$tokensInput", 0] } },
+            "mediaTokensOutput": {
+              "$avg": { "$ifNull": ["$tokensOutput", 0] }
+            },
+            "mediaCustoEUR": {
+              "$avg": { "$ifNull": ["$custoEstimadoEUR", 0] }
+            },
+            "amostraRespondidos": { "$sum": 1 }
+          }
+        }
+      ],
+      "gruposRejeitados": [
+        {
+          "$match": {
+            "$or": [
+              { "estado": "rejeitado" },
+              { "motivoRejeicao": { "$ne": null } }
+            ]
+          }
+        },
+        {
+          "$group": {
+            "_id": {
+              "semana": {
+                "$dateToString": {
+                  "format": "%G-W%V",
+                  "date": "$dataHora"
+                }
+              },
+              "equipaId": { "$ifNull": ["$equipaId", "SEM_EQUIPA"] },
+              "motivoRejeicao": {
+                "$toLower": {
+                  "$trim": {
+                    "input": { "$ifNull": ["$motivoRejeicao", "sem_motivo"] }
+                  }
+                }
+              }
+            },
+            "equipaNome": {
+              "$first": { "$ifNull": ["$equipaNome", "Sem equipa"] }
+            },
+            "pedidosRejeitados": { "$sum": 1 }
+          }
+        },
+        {
+          "$sort": {
+            "_id.semana": -1,
+            "pedidosRejeitados": -1,
+            "_id.equipaId": 1,
+            "_id.motivoRejeicao": 1
+          }
+        }
+      ]
+    }
+  }
+]
