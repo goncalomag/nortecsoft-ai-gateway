@@ -1,0 +1,193 @@
+[
+  { "$match": {} },
+  {
+    "$addFields": {
+      "tipoTarefaNorm": {
+        "$toLower": {
+          "$trim": {
+            "input": {
+              "$ifNull": [
+                "$tipoTarefaChave",
+                { "$ifNull": ["$tipoTarefa", "sem_tipo"] }
+              ]
+            }
+          }
+        }
+      },
+      "versaoNorm": {
+        "$let": {
+          "vars": {
+            "raw": {
+              "$toLower": {
+                "$trim": {
+                  "input": {
+                    "$toString": { "$ifNull": ["$templateVersao", ""] }
+                  }
+                }
+              }
+            }
+          },
+          "in": {
+            "$cond": [
+              { "$in": ["$$raw", ["1", "v1"]] },
+              "v1",
+              {
+                "$cond": [{ "$in": ["$$raw", ["2", "v2"]] }, "v2", "outra"]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "$match": {
+      "versaoNorm": { "$in": ["v1", "v2"] }
+    }
+  },
+  {
+    "$group": {
+      "_id": {
+        "tipoTarefa": "$tipoTarefaNorm",
+        "versao": "$versaoNorm"
+      },
+      "totalPedidos": { "$sum": 1 },
+      "pedidosRespondidos": {
+        "$sum": { "$cond": [{ "$eq": ["$estado", "respondido"] }, 1, 0] }
+      },
+      "somaTokensInput": {
+        "$sum": {
+          "$cond": [
+            { "$eq": ["$estado", "respondido"] },
+            { "$ifNull": ["$tokensInput", 0] },
+            0
+          ]
+        }
+      },
+      "somaTokensOutput": {
+        "$sum": {
+          "$cond": [
+            { "$eq": ["$estado", "respondido"] },
+            { "$ifNull": ["$tokensOutput", 0] },
+            0
+          ]
+        }
+      },
+      "pedidosAvaliados": {
+        "$sum": {
+          "$cond": [
+            {
+              "$in": [
+                {
+                  "$toLower": {
+                    "$trim": {
+                      "input": { "$ifNull": ["$ultimoResultadoAvaliacao", ""] }
+                    }
+                  }
+                },
+                ["aceite", "rejeitado"]
+              ]
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "pedidosAceites": {
+        "$sum": {
+          "$cond": [
+            {
+              "$eq": [
+                {
+                  "$toLower": {
+                    "$trim": {
+                      "input": { "$ifNull": ["$ultimoResultadoAvaliacao", ""] }
+                    }
+                  }
+                },
+                "aceite"
+              ]
+            },
+            1,
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "tipoTarefa": "$_id.tipoTarefa",
+      "versao": "$_id.versao",
+      "totalPedidos": 1,
+      "pedidosRespondidos": 1,
+      "mediaTokensInput": {
+        "$cond": [
+          { "$gt": ["$pedidosRespondidos", 0] },
+          {
+            "$round": [
+              { "$divide": ["$somaTokensInput", "$pedidosRespondidos"] },
+              2
+            ]
+          },
+          null
+        ]
+      },
+      "mediaTokensOutput": {
+        "$cond": [
+          { "$gt": ["$pedidosRespondidos", 0] },
+          {
+            "$round": [
+              { "$divide": ["$somaTokensOutput", "$pedidosRespondidos"] },
+              2
+            ]
+          },
+          null
+        ]
+      },
+      "tokensMediosPorPedido": {
+        "$cond": [
+          { "$gt": ["$pedidosRespondidos", 0] },
+          {
+            "$round": [
+              {
+                "$divide": [
+                  { "$add": ["$somaTokensInput", "$somaTokensOutput"] },
+                  "$pedidosRespondidos"
+                ]
+              },
+              2
+            ]
+          },
+          null
+        ]
+      },
+      "pedidosAvaliados": 1,
+      "pedidosAceites": 1,
+      "taxaAceitacaoPct": {
+        "$cond": [
+          { "$gt": ["$pedidosAvaliados", 0] },
+          {
+            "$round": [
+              {
+                "$multiply": [
+                  { "$divide": ["$pedidosAceites", "$pedidosAvaliados"] },
+                  100
+                ]
+              },
+              2
+            ]
+          },
+          null
+        ]
+      }
+    }
+  },
+  {
+    "$sort": {
+      "tipoTarefa": 1,
+      "versao": 1
+    }
+  }
+]
