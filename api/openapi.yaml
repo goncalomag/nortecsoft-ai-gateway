@@ -5,7 +5,6 @@ info:
   description: |
     API REST em Node.js + Express sobre MongoDB.
     Regras comuns de datas nas consultas GET: `desde` é inclusive (`$gte`) e `ate` é exclusive (`$lt`), formato `AAAA-MM-DD`.
-
 tags:
   - name: Operacoes
     description: Submissão XML de pedidos e avaliações
@@ -407,10 +406,8 @@ components:
         estado: { type: string, example: rejeitado }
         motivo: { type: string, example: xsd_invalido }
         mensagem:
-          {
-            type: string,
-            example: "O documento XML não respeita o esquema (XSD).",
-          }
+          type: string
+          example: "O documento XML não respeita o esquema (XSD)."
         detalhes:
           type: array
           items: { type: object, additionalProperties: true }
