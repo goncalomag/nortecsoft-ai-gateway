@@ -1,0 +1,121 @@
+[
+  { "$match": {} },
+  {
+    "$addFields": {
+      "mes": {
+        "$dateToString": {
+          "format": "%Y-%m",
+          "date": "$dataHora",
+          "timezone": "Europe/Lisbon"
+        }
+      },
+      "isCache": {
+        "$or": [
+          {
+            "$in": [
+              {
+                "$toLower": {
+                  "$trim": { "input": { "$ifNull": ["$estado", ""] } }
+                }
+              },
+              ["cache", "em_cache", "cache_hit", "respondido_cache"]
+            ]
+          },
+          { "$eq": ["$cacheHit", true] },
+          { "$eq": ["$daCache", true] }
+        ]
+      }
+    }
+  },
+  {
+    "$facet": {
+      "mediaGlobal": [
+        { "$match": { "estado": "respondido", "isCache": false } },
+        {
+          "$group": {
+            "_id": null,
+            "mediaTokensInput": { "$avg": { "$ifNull": ["$tokensInput", 0] } },
+            "mediaTokensOutput": {
+              "$avg": { "$ifNull": ["$tokensOutput", 0] }
+            },
+            "mediaCustoEUR": {
+              "$avg": { "$ifNull": ["$custoEstimadoEUR", 0] }
+            },
+            "amostraRespondidos": { "$sum": 1 }
+          }
+        }
+      ],
+      "porMes": [
+        {
+          "$group": {
+            "_id": "$mes",
+            "totalPedidos": { "$sum": 1 },
+            "pedidosRespondidos": {
+              "$sum": { "$cond": [{ "$eq": ["$estado", "respondido"] }, 1, 0] }
+            },
+            "pedidosCache": {
+              "$sum": { "$cond": ["$isCache", 1, 0] }
+            },
+            "tokensInputRespondidos": {
+              "$sum": {
+                "$cond": [
+                  {
+                    "$and": [
+                      { "$eq": ["$estado", "respondido"] },
+                      { "$not": ["$isCache"] }
+                    ]
+                  },
+                  { "$ifNull": ["$tokensInput", 0] },
+                  0
+                ]
+              }
+            },
+            "tokensOutputRespondidos": {
+              "$sum": {
+                "$cond": [
+                  {
+                    "$and": [
+                      { "$eq": ["$estado", "respondido"] },
+                      { "$not": ["$isCache"] }
+                    ]
+                  },
+                  { "$ifNull": ["$tokensOutput", 0] },
+                  0
+                ]
+              }
+            },
+            "custoRespondidosEUR": {
+              "$sum": {
+                "$cond": [
+                  {
+                    "$and": [
+                      { "$eq": ["$estado", "respondido"] },
+                      { "$not": ["$isCache"] }
+                    ]
+                  },
+                  { "$ifNull": ["$custoEstimadoEUR", 0] },
+                  0
+                ]
+              }
+            },
+            "amostraRespondidosMes": {
+              "$sum": {
+                "$cond": [
+                  {
+                    "$and": [
+                      { "$eq": ["$estado", "respondido"] },
+                      { "$not": ["$isCache"] }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          }
+        },
+        { "$sort": { "_id": 1 } }
+      ]
+    }
+  }
+]
