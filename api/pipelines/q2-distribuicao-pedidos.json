@@ -1,0 +1,48 @@
+[
+  { "$match": {} },
+  {
+    "$group": {
+      "_id": {
+        "tipoTarefa": {
+          "$toLower": {
+            "$trim": {
+              "input": { "$ifNull": ["$tipoTarefa", "sem_tipo_tarefa"] }
+            }
+          }
+        },
+        "linguagem": {
+          "$toLower": {
+            "$trim": { "input": { "$ifNull": ["$linguagem", "sem_linguagem"] } }
+          }
+        },
+        "projetoId": { "$ifNull": ["$projetoId", "SEM_PROJETO"] }
+      },
+      "projetoNome": {
+        "$first": { "$ifNull": ["$projetoNome", "Sem projeto"] }
+      },
+      "pedidos": { "$sum": 1 },
+      "tokensTotal": {
+        "$sum": {
+          "$add": [
+            { "$ifNull": ["$tokensInput", 0] },
+            { "$ifNull": ["$tokensOutput", 0] }
+          ]
+        }
+      },
+      "custoTotalEUR": { "$sum": { "$ifNull": ["$custoEstimadoEUR", 0] } }
+    }
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "tipoTarefa": "$_id.tipoTarefa",
+      "linguagem": "$_id.linguagem",
+      "projetoId": "$_id.projetoId",
+      "projetoNome": 1,
+      "pedidos": 1,
+      "tokensTotal": 1,
+      "custoTotalEUR": { "$round": ["$custoTotalEUR", 6] }
+    }
+  },
+  { "$sort": { "pedidos": -1, "tipoTarefa": 1, "linguagem": 1 } }
+]
