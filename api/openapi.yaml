@@ -1,68 +1,416 @@
-# Especificação OpenAPI da API (documentação em http://localhost:3000/docs).
-# Cada nova rota deve ser acrescentada aqui.
 openapi: 3.1.0
 info:
-  title: Gateway de IA da NortecSoft — Grupo XX
+  title: Gateway de IA da NortecSoft — Grupo 32
   version: 1.0.0
-servers:
-  - url: /
+  description: |
+    API REST em Node.js + Express sobre MongoDB.
+    Regras comuns de datas nas consultas GET: `desde` é inclusive (`$gte`) e `ate` é exclusive (`$lt`), formato `AAAA-MM-DD`.
+
+tags:
+  - name: Operacoes
+    description: Submissão XML de pedidos e avaliações
+  - name: Estatisticas Q1-Q4
+    description: Consumo mensal, distribuição, aceitação e eficiência
+  - name: Estatisticas Q5-Q10
+    description: Rankings, rejeições, séries horárias, testes, cache e templates
+
 paths:
   /pedidos:
     post:
-      summary: Submeter um pedido de assistência (a implementar)
+      tags: [Operacoes]
+      summary: Submeter um pedido de assistência (XML)
+      description: |
+        Valida o XML contra `pedido-v1.xsd`, transforma via XSLT (`pedido-v1-para-json.xsl`),
+        verifica unicidade de `pedidoId`, aplica políticas (`ops_equipas`), consulta cache exata
+        (`ops_cache`) e, se necessário, chama o modelo LLM registando o resultado em `ops_pedidos_log`.
       requestBody:
         required: true
         content:
           application/xml:
-            schema: { type: string }
-      responses:
-        "501": { $ref: "#/components/responses/Erro" }
-  /avaliacoes:
-    post:
-      summary: Submeter a avaliação de uma resposta (a implementar)
-      requestBody:
-        required: true
-        content:
-          application/xml:
-            schema: { type: string }
-      responses:
-        "501": { $ref: "#/components/responses/Erro" }
-  /estatisticas/estados:
-    get:
-      summary: Número de pedidos por estado (exemplo)
-      parameters:
-        - name: desde
-          in: query
-          description: Data inicial (inclusive)
-          schema: { type: string, format: date }
-        - name: ate
-          in: query
-          description: Data final (exclusive)
-          schema: { type: string, format: date }
+            schema:
+              type: string
+            example: |
+              <?xml version="1.0" encoding="UTF-8"?>
+              <pedidoAssistencia pedidoId="R900001">
+                <equipaId>T03</equipaId>
+                <projetoId>P06</projetoId>
+                <tipoTarefa>refatorizacao</tipoTarefa>
+                <templateVersao>1</templateVersao>
+                <contexto>
+                  <linguagem>sql</linguagem>
+                </contexto>
+                <restricoes>
+                  <modeloPretendido>M1</modeloPretendido>
+                  <classificacaoDados>interno</classificacaoDados>
+                </restricoes>
+              </pedidoAssistencia>
       responses:
         "200":
-          description: Lista de estados com o número de pedidos
+          description: Pedido atendido (por cache ou pelo modelo LLM)
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "400":
+          description: Corpo não-XML ou falha na validação XSD
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErroPedido" }
+        "403":
+          description: Bloqueado por política de equipa, orçamento ou restrição
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "409":
+          description: pedidoId duplicado
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "422":
+          description: Erro na transformação XSLT
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "503":
+          description: Modelo LLM indisponível ou erro de chamada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /avaliacoes:
+    post:
+      tags: [Operacoes]
+      summary: Submeter a avaliação de uma resposta (XML)
+      description: |
+        Valida o XML contra `avaliacao-v1.xsd`, transforma via XSLT (`avaliacao-v1-para-json.xsl`),
+        valida coerência de `metricasTestes`, confirma a existência do `pedidoId` em `ops_pedidos_log`
+        e grava em `ops_avaliacoes`.
+      requestBody:
+        required: true
+        content:
+          application/xml:
+            schema:
+              type: string
+            example: |
+              <?xml version="1.0" encoding="UTF-8"?>
+              <avaliacao pedidoId="R900001">
+                <resultado>aceite</resultado>
+              </avaliacao>
+      responses:
+        "201":
+          description: Avaliação registada
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    estado: { type: string }
-                    pedidos: { type: integer }
-        "400": { $ref: "#/components/responses/Erro" }
+                type: object
+                properties:
+                  estado: { type: string, example: registado }
+                  id: { type: string, example: 677000000000000000000000 }
+                  pedidoId: { type: string, example: R900001 }
+                  resultado: { type: string, example: aceite }
+        "400":
+          description: Corpo não-XML, XSD inválido ou métricas inconsistentes/não aplicáveis
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErroPedido" }
+        "404":
+          description: Pedido de referência não encontrado em ops_pedidos_log
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErroPedido" }
+        "422":
+          description: Erro na transformação XSLT
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+  /estatisticas/q1-consumo-mensal-equipas:
+    get:
+      tags: [Estatisticas Q1-Q4]
+      summary: "Q1 — Consumo mensal por equipa face ao orçamento"
+      parameters:
+        - $ref: "#/components/parameters/Desde"
+        - $ref: "#/components/parameters/Ate"
+        - name: equipaId
+          in: query
+          schema: { type: string, example: T01 }
+        - name: apenasAlerta
+          in: query
+          schema: { type: boolean, example: false }
+      responses:
+        "200":
+          description: Consumo mensal por equipa e sinalização de 80%
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "400":
+          description: Parâmetros inválidos
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /estatisticas/q2-distribuicao-pedidos:
+    get:
+      tags: [Estatisticas Q1-Q4]
+      summary: "Q2 — Distribuição por tipo de tarefa, linguagem e projeto"
+      parameters:
+        - $ref: "#/components/parameters/Desde"
+        - $ref: "#/components/parameters/Ate"
+        - name: tipoTarefa
+          in: query
+          schema: { type: string, example: testes }
+        - name: linguagem
+          in: query
+          schema: { type: string, example: sql }
+        - name: projetoId
+          in: query
+          schema: { type: string, example: P01 }
+      responses:
+        "200":
+          description: Distribuição de pedidos
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "400":
+          description: Parâmetros inválidos
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /estatisticas/q3-taxa-aceitacao:
+    get:
+      tags: [Estatisticas Q1-Q4]
+      summary: "Q3 — Taxa de aceitação por modelo e tipo de tarefa"
+      parameters:
+        - $ref: "#/components/parameters/Desde"
+        - $ref: "#/components/parameters/Ate"
+        - name: modeloId
+          in: query
+          schema: { type: string, example: M1 }
+        - name: tipoTarefa
+          in: query
+          schema: { type: string, example: refatorizacao }
+      responses:
+        "200":
+          description: Taxas de aceitação
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "400":
+          description: Parâmetros inválidos
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /estatisticas/q4-eficiencia-modelo:
+    get:
+      tags: [Estatisticas Q1-Q4]
+      summary: "Q4 — Custo por resposta aceite e eficiência por modelo"
+      parameters:
+        - $ref: "#/components/parameters/Desde"
+        - $ref: "#/components/parameters/Ate"
+        - name: tipoTarefa
+          in: query
+          schema: { type: string, example: correcao }
+        - name: modeloId
+          in: query
+          schema: { type: string, example: M1 }
+      responses:
+        "200":
+          description: Eficiência por modelo e tarefa
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "400":
+          description: Parâmetros inválidos
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /estatisticas/q5-top-programadores:
+    get:
+      tags: [Estatisticas Q5-Q10]
+      summary: "Q5 — Top 10 programadores por consumo num período"
+      parameters:
+        - $ref: "#/components/parameters/Desde"
+        - $ref: "#/components/parameters/Ate"
+        - name: equipaId
+          in: query
+          schema: { type: string, example: T03 }
+      responses:
+        "200":
+          description: Ranking dos 10 programadores
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "400":
+          description: Parâmetros inválidos
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /estatisticas/q6-pedidos-rejeitados:
+    get:
+      tags: [Estatisticas Q5-Q10]
+      summary: "Q6 — Pedidos rejeitados e poupança estimada"
+      parameters:
+        - $ref: "#/components/parameters/Desde"
+        - $ref: "#/components/parameters/Ate"
+        - name: equipaId
+          in: query
+          schema: { type: string, example: T03 }
+        - name: motivo
+          in: query
+          schema: { type: string, example: orcamento_esgotado }
+      responses:
+        "200":
+          description: Grupos de rejeições e estimativas
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "400":
+          description: Parâmetros inválidos
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /estatisticas/q7-evolucao-horaria:
+    get:
+      tags: [Estatisticas Q5-Q10]
+      summary: "Q7 — Evolução horária e latência média (Europe/Lisbon)"
+      parameters:
+        - $ref: "#/components/parameters/Desde"
+        - $ref: "#/components/parameters/Ate"
+        - name: modeloId
+          in: query
+          schema: { type: string, example: M3 }
+        - name: equipaId
+          in: query
+          schema: { type: string, example: T01 }
+      responses:
+        "200":
+          description: Série horária e top 3 períodos
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "400":
+          description: Parâmetros inválidos
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /estatisticas/q8-testes-passados:
+    get:
+      tags: [Estatisticas Q5-Q10]
+      summary: "Q8 — Percentagem de testes que passam por linguagem e modelo"
+      parameters:
+        - $ref: "#/components/parameters/Desde"
+        - $ref: "#/components/parameters/Ate"
+        - name: linguagem
+          in: query
+          schema: { type: string, example: python }
+        - name: modeloId
+          in: query
+          schema: { type: string, example: M4 }
+      responses:
+        "200":
+          description: Taxas de aprovação de testes
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "400":
+          description: Parâmetros inválidos
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /estatisticas/q9-peso-cache:
+    get:
+      tags: [Estatisticas Q5-Q10]
+      summary: "Q9 — Peso da cache e poupança mensal"
+      parameters:
+        - $ref: "#/components/parameters/Desde"
+        - $ref: "#/components/parameters/Ate"
+        - name: equipaId
+          in: query
+          schema: { type: string, example: T01 }
+        - name: modeloId
+          in: query
+          schema: { type: string, example: M1 }
+      responses:
+        "200":
+          description: Evolução mensal da cache
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "400":
+          description: Parâmetros inválidos
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /estatisticas/q10-comparacao-templates:
+    get:
+      tags: [Estatisticas Q5-Q10]
+      summary: "Q10 — Comparação entre templates v1 e v2 por tipo de tarefa"
+      parameters:
+        - $ref: "#/components/parameters/Desde"
+        - $ref: "#/components/parameters/Ate"
+        - name: tipoTarefa
+          in: query
+          schema: { type: string, example: seguranca }
+      responses:
+        "200":
+          description: Comparação v1 vs v2
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "400":
+          description: Parâmetros inválidos
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
 components:
+  parameters:
+    Desde:
+      name: desde
+      in: query
+      description: Data inicial inclusiva (AAAA-MM-DD).
+      schema:
+        type: string
+        format: date
+        example: "2026-01-01"
+    Ate:
+      name: ate
+      in: query
+      description: Data final exclusiva (AAAA-MM-DD).
+      schema:
+        type: string
+        format: date
+        example: "2026-02-01"
+
   schemas:
     Erro:
       type: object
       properties:
-        erro: { type: string }
-        mensagem: { type: string }
+        erro:
+          type: string
+          example: parametros_invalidos
+        mensagem:
+          type: string
+          example: "desde e ate têm de ser datas válidas (ex.: AAAA-MM-DD)"
       required: [erro, mensagem]
-  responses:
-    Erro:
-      description: Erro
-      content:
-        application/json:
-          schema: { $ref: "#/components/schemas/Erro" }
+
+    ErroPedido:
+      type: object
+      properties:
+        estado: { type: string, example: rejeitado }
+        motivo: { type: string, example: xsd_invalido }
+        mensagem:
+          {
+            type: string,
+            example: "O documento XML não respeita o esquema (XSD).",
+          }
+        detalhes:
+          type: array
+          items: { type: object, additionalProperties: true }
